@@ -20,18 +20,18 @@ Use this skill when the user is building or changing a Rime input method. Keep `
 
 ## Required Files
 
-Place schema files in the Rime user data directory:
+Place custom schema sources in the Rime user data directory. Core source lookup checks this directory before the shared data directory; installed packages may provide shared sources or prebuilt dictionaries.
 
 | File | Purpose |
 |------|---------|
 | `<schema_id>.schema.yaml` | schema definition, engine, speller, translators, filters |
-| `<dict_name>.dict.yaml` | dictionary used by `translator/dictionary` |
+| `<dict_name>.dict.yaml` | source for `translator/dictionary`, when compiling a static dictionary from source |
 
-Naming invariants:
+Naming and loading checks:
 
-1. `schema/schema_id` must match `<schema_id>.schema.yaml`.
-2. `translator/dictionary` must match the `name` in `<dict_name>.dict.yaml`.
-3. Add the schema to `default.yaml` under `schema_list`.
+1. Keep `schema/schema_id` consistent with `<schema_id>.schema.yaml` and the configured schema ID. Core resolves files by ID; it does not enforce a lowercase-only naming regex or explicitly compare the source basename with the metadata.
+2. Keep `translator/dictionary`, `<dict_name>.dict.yaml`, and its header `name` consistent. This is a loading convention, not an explicit equality check: the translator selects a resource, while the header `name` also selects an entry source. Schema and dictionary IDs need not equal each other.
+3. Enable the schema through `schema_list` in the effective `default.yaml`, normally using `default.custom.yaml`.
 4. Redeploy after changes.
 
 ## Schema Build Order
@@ -40,12 +40,12 @@ Naming invariants:
 2. Choose switches such as `ascii_mode`, `full_shape`, `simplification`, and `ascii_punct`.
 3. Choose an engine template:
    - syllabic: `script_translator` plus `speller/algebra`;
-   - table: `table_translator` plus `max_code_length` and optional `encoder`;
+   - table: `table_translator` plus `speller/max_code_length` and optional dictionary-header `encoder`;
    - test: `echo_translator`.
 4. Configure `speller`.
 5. Configure translator namespace and dictionary.
 6. Add `punctuator`, `key_binder`, `recognizer`, `menu`, and filters.
-7. Validate with deployment logs and generated files under `build/`.
+7. Validate with deployment logs and deployed files in `staging_dir` (normally user `build/`), accounting for fallback to `prebuilt_data_dir`.
 
 ## Typical Engine Templates
 
@@ -86,10 +86,10 @@ For exact multi-line examples, load [full-reference](references/full-reference.m
 Before considering a schema fix complete, check:
 
 1. YAML indentation uses spaces, not tabs.
-2. `schema_id`, file names, dictionary name, and translator dictionary agree.
+2. Schema IDs match their schema resource names; dictionary references match their own source/header names. Do not require schema and dictionary IDs to be identical.
 3. Engine components are in the expected order.
 4. Tags produced by segmentors match translator/filter `tag` or `tags`.
-5. `default.yaml` includes the schema in `schema_list`.
+5. The effective deployed `default.yaml` includes the schema in `schema_list`.
 6. Rime has been redeployed and logs do not show relevant `ERROR` or `WARNING` lines.
 
 ## Full Reference

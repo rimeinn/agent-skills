@@ -30,7 +30,7 @@ Rime engine 組件路由與查表：processors、segmentors、translators、filt
 
 ### rime-spelling-algebra
 
-Rime 拼寫運算：`xlit`、`xform`、`erase`、`derive`、`fuzz`、`abbrev`、Boost.Regex replacement。
+Rime 拼寫運算：`xlit`、`xform`、`erase`、`derive`、`fuzz`、`abbrev`、`reorder`／`dedup`、執行期 `canonicalize`、Boost.Regex replacement。
 
 ### rime-lua
 
@@ -46,8 +46,12 @@ Windows 小狼毫（Weasel）前端配置：`weasel.custom.yaml`、候選窗樣�
 
 ## 維護
 
+內核相關說明依本地 librime `master`（`ecc42fd5`）核對；各 reference 記錄源碼核對點。Lua 介面另依獨立 librime-lua `40a9217` 核對，不視為內核介面保證。Weasel、plum 等獨立項目的具體行為仍需對照各自版本。
+
 從 [librime-lua 上游](https://github.com/hchunhui/librime-lua/blob/master/contrib/librime.lua) 更新類型標註：
 
 ```sh
 sh scripts/update_librime_lua.sh
 ```
+
+更新腳本會覆寫整份標註；更新後需檢查本地簽名修正是否仍需保留，並重新核對插件版本。

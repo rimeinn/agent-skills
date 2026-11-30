@@ -1,4 +1,5 @@
 -- Last Change: 2026-08-31
+-- Local corrections: librime ecc42fd / independent librime-lua plugin 40a9217.
 ---@meta rime
 
 --- 全局对象
@@ -124,7 +125,7 @@ function Set(values) end
 ---@field property_update_notifier PropertyUpdateNotifier
 ---@field unhandled_key_notifier KeyEventNotifier
 ---@field commit_history CommitHistory
----@field commit fun(self: self)
+---@field commit fun(self: self): boolean
 ---@field get_commit_text fun(self: self): string
 ---@field get_script_text fun(self: self): string
 ---@field get_preedit fun(self: self): Preedit
@@ -353,6 +354,8 @@ function KeyEvent(keycode, modifier) end
 ---@return KeySequence
 function KeySequence(repr) end
 
+--- text 仅 SimpleCandidate 可写；comment/preedit 仅 SimpleCandidate、Phrase/Sentence 可写。
+--- type/start/_start/_end/quality 对所有候选可写；不支持的字符串赋值会被忽略。
 ---@class Candidate
 ---@field type string
 ---@field start integer
@@ -367,8 +370,8 @@ function KeySequence(repr) end
 ---@field get_genuines fun(self: self): Candidate[]
 ---@field to_shadow_candidate fun(self: self, type: string, text?: string, comment?: string, inherit_comment?: boolean): ShadowCandidate
 ---@field to_uniquified_candidate fun(self: self, type: string, text?: string, comment?: string): UniquifiedCandidate
----@field to_phrase fun(self: self): Phrase
----@field to_sentence fun(self: self): Sentence
+---@field to_phrase fun(self: self): Phrase?
+---@field to_sentence fun(self: self): Sentence?
 ---@field append fun(self: self, cand: Candidate): boolean
 ---@field spans fun(self: self): Spans
 
@@ -401,6 +404,8 @@ function ShadowCandidate(candidate, type, text, comment, inherit_comment) end
 
 ---@class Language
 
+--- text 只读；toCandidate() 转为 yield 等接口需要的 Candidate userdata。
+--- language 借用自 Memory，候选不能活得比其所属资源更久。
 ---@class Phrase
 ---@field language Language?
 ---@field lang_name string
@@ -539,6 +544,7 @@ function Code() end
 ---@return Translation
 function Translation(func, ...) end
 
+--- disconnect() 只释放词库/语言资源；core Memory 析构时才断开内部 notifier。
 ---@class Memory
 ---@field lang_name string
 ---@field dict Dictionary?
@@ -565,12 +571,14 @@ function Translation(func, ...) end
 ---@return Memory
 function Memory(engine, schema, namespace) end
 
+--- apply 未发生转换时默认返回空串；ret_org_str=true 时保留原输入。
 ---@class Projection
 ---@field load fun(self: self, rules: ConfigList|string[]): boolean
 ---@field apply fun(self: self, str: string, ret_org_str?: boolean): string
 
+---@param rules? ConfigList|string[]
 ---@return Projection
-function Projection() end
+function Projection(rules) end
 
 ---@class Component
 ---@field Processor fun(engine: Engine, namespace: string, klass: string): Processor?
