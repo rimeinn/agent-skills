@@ -85,3 +85,15 @@ Before changing code, check:
 4. Candidate start/end positions use `segment.start` and `segment._end`.
 5. Filters use `ShadowCandidate` when changing text/comment on wrapped or read-only candidates.
 6. Logs show whether the Lua file loaded or raised an error.
+
+## Caveats
+
+### Db
+
+- DbAccessor must be destroyed before the Db instance itself.
+- Avoid updating the Db while iterating over it.
+
+### GC
+
+- Avoid creating large number of objects, or it creates high GC pressure.
+- Avoid creating shared data inside `init` functions, but in global scope, or it causes unnecessary repeated work.
