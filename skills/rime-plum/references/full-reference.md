@@ -1,349 +1,105 @@
-# Rime Plum Full Reference
+# 東風破² 配方管理
 
-plum 是 Rime 的配置管理工具，用於安裝、更新輸入方案及相關數據檔案。
+## 安裝或升級工具
 
----
-
-## 快速開始
-
-### Linux / macOS（一鍵安裝）
+東風破² 使用 `rime-cli` 提供的 `rime` 命令。macOS、Linux 或 Git Bash 用以下命令安裝或更新工具。
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/rime/plum/master/rime-install | bash
 ```
 
-執行後自動克隆 plum 至當前目錄下的 `plum/` 子目錄，並安裝 `:preset` 預設方案組。
+Windows PowerShell 使用官方安裝程式。
 
-### 使用本地克隆
+```powershell
+irm https://raw.githubusercontent.com/rime/plum/master/rime-install.ps1 | iex
+```
+
+開啟新終端後，執行 `rime --version` 確認版本，執行 `rime env` 查看工作區與前端路徑。[官方入門與部署說明](https://rime.im/blog/rime-recipe-manager/)
+
+## 選擇配方
+
+| 目標 | 寫法 | 解析方式 |
+|------|------|----------|
+| 名錄中的方案或配方集 | `luna-pinyin`、`:preset` | 依生效名錄查找；本地的 `:name` 也可指向具名配方 |
+| GitHub 倉庫 | `lotem/rime-zhung`、`lotem/rime-octagram-data@hant` | 可用分支或標籤指定版本 |
+| 具名子配方 | `emoji:customize`、`.:extra` | 在指定倉庫或當前目錄尋找 `<name>.recipe.toml`，其次查該倉庫名錄 |
+| 本地配方 | `.`、`../my-rime`、`./menu.recipe.toml` | 從目錄或指定的 TOML 檔案讀取 |
+
+參數緊跟所屬配方。例中 `luna-pinyin` 是套件簡稱，`luna_pinyin` 是要套用語言模型的方案 ID。
 
 ```sh
-git clone --depth 1 https://github.com/rime/plum.git
-cd plum
-bash rime-install <target...>
+rime install --frontend auto --deploy luna-pinyin :octagram schema=luna_pinyin variant=hant
 ```
 
-### Windows
+## 配方與工作區的四種 TOML 檔案
 
-使用小狼毫 0.11+ 的「輸入法設定 → 獲取更多方案」（已內建 plum），或下載 [啓動工具包](https://github.com/rime/plum-windows-bootstrap/archive/master.zip) 後執行 `rime-install-bootstrap.bat`。
+| 檔案 | 用途 |
+|------|------|
+| `recipe.toml`、`<name>.recipe.toml` | 可分享的配方，描述依賴、安裝規則、參數與步驟 |
+| `catalog.toml` | 可分享的名錄，用 `[recipes.<id>]` 登記套件或組合多項依賴的配方 |
+| `<workspace>/config.toml` | 本機設定，保存擴充名錄、前端與路徑；預設工作區是 `~/.rime` |
+| `<workspace>/installed.toml` | 工具維護的 SHA-256 指紋表，用來辨識未受管的檔案與安裝後的手動修改 |
 
----
+### 撰寫配方
 
-## Recipe（配方）語法
+以下 `menu.recipe.toml` 可用 `rime install ./menu.recipe.toml schema=luna_pinyin` 執行。依賴先安裝，步驟再依宣告順序執行。`add` 將方案加入選單；要切換當前方案，可另加 `select` 步驟。`patch.value` 是表示 YAML 值的字串。
 
-plum 的核心概念是 **recipe**（配方，符號 ℞）。每個安裝目標稱為一個 recipe，格式為：
+```toml
+[recipe]
+id = "menu"
+dependencies = ["luna-pinyin"]
 
-```
-<user>/<repo>@<branch>:<recipe>:<key>=<value>,...
-```
+[params.schema]
+default = "luna_pinyin"
+values = ["luna_pinyin", "luna_pinyin_simp"]
 
-各部分均可省略，解析規則如下：
+[[steps]]
+add = ["{schema}"]
 
-| 部分 | 說明 | 省略時的行為 |
-|------|------|------------|
-| `<user>/` | GitHub 用戶名 | 省略時預設為 `rime` |
-| `<repo>` | 倉庫名 | 必填（短名如 `luna-pinyin` → 自動展開為 `rime/rime-luna-pinyin`） |
-| `@<branch>` | Git 分支名 | 省略時使用倉庫預設分支 |
-| `:<recipe>` | 包內具名 recipe（對應 `<recipe>.recipe.yaml`） | 省略時優先使用 `recipe.yaml`，否則安裝所有標準檔案 |
-| `:<key>=<value>,...` | 傳遞給 recipe 的選項參數 | 省略時無額外選項 |
-
-### 短名展開規則
-
-- `luna-pinyin` → `rime/rime-luna-pinyin`（自動補 `rime/rime-` 前綴）
-- `lotem/rime-zhung` → `lotem/rime-zhung`（已含 `/`，不展開）
-- `rime-cangjie` → `rime/rime-cangjie`（已有 `rime-` 前綴，補 `rime/`）
-
-### 範例
-
-```sh
-# 安裝官方 luna-pinyin（等同 rime/rime-luna-pinyin，預設分支）
-bash rime-install luna-pinyin
-
-# 安裝第三方方案（指定用戶/倉庫）
-bash rime-install lotem/rime-zhung
-
-# 指定分支
-bash rime-install lotem/rime-zhung@master
-
-# 安裝包內具名 recipe
-bash rime-install rimeinn/rime-moran:dist
-
-# 傳遞 recipe 選項（多個用逗號或冒號分隔）
-bash rime-install rimeinn/rime-moran:dist:branch_moran=trad
-
-# 同時安裝多個
-bash rime-install luna-pinyin cantonese lotem/rime-zhung@master
+[[steps]]
+patch = { config = "{schema}", key = "menu/page_size", value = "7" }
 ```
 
----
+要呼叫另一個帶參配方，可在 `[[steps]]` 中寫 `recipe = "emoji:customize"` 與 `params = { schema = "{schema}" }`。必填參數用 `required = true`；`rime list -l` 可查可用參數及預設值。
 
-## 預置方案組
+### 安裝檔案
 
-以冒號開頭的特殊目標，對應 plum 目錄下的 `<name>-packages.conf`：
+預設規則將倉庫根目錄的方案、詞典 YAML 和編譯用文字資料（如 `essay.txt`）放入 `src/`，將 `rime.lua`、`*.gram`、`lua/` 與 `opencc/` 放入 `stage/`。預設略過 `*.custom.yaml` 與 `*.recipe.yaml`。
 
-| 目標 | 說明 | 包含方案 |
-|------|------|---------|
-| `:preset` | 預設方案（預設行為） | `bopomofo`、`cangjie`、`essay`、`luna-pinyin`、`prelude`、`stroke`、`terra-pinyin` |
-| `:extra` | 擴充方案 | `array`、`cantonese`、`combo-pinyin`、`double-pinyin`、`emoji`、`ipa`、`jyutping`、`middle-chinese`、`pinyin-simp`、`quick`、`scj`、`soutzoe`、`stenotype`、`wubi`、`wugniu` |
-| `:all` | 上述全部 | `:preset` + `:extra` |
+自訂 `[install]` 會取代整套預設規則，須列齊配方所需檔案。`source` 用於編譯，`assets` 用於執行期，`exclude` 優先排除匹配項。以下是包含巢狀詞典、Lua 與自訂短語的套件片段。若個人配方要分發手寫補丁，將對應的 `*.custom.yaml` 明列於 `source`。
 
-```sh
-bash rime-install :preset         # 只安裝預設
-bash rime-install :extra          # 只安裝擴充
-bash rime-install :all            # 安裝全部
+```toml
+[install]
+source = ["*.schema.yaml", "*.dict.yaml", "dicts/*.dict.yaml"]
+assets = ["rime.lua", "lua/**", "opencc/**", "custom_phrase.txt"]
 ```
 
----
+### 名錄與依賴
 
-## 使用 `.conf` 方案清單檔案
+內建名錄可透過工作區 `config.toml` 的頂層 `catalogs` 擴充；例如 `catalogs = ["rime/plum"]` 會載入官方倉庫的名錄。配方自身宣告的 `recipe.catalogs` 只在展開該配方的依賴與步驟時生效。
 
-`.conf` 檔案是一個 bash 腳本，定義 `package_list` 陣列，可批次安裝多個方案。
-
-### 使用本地 `.conf` 檔案
-
-```sh
-bash rime-install /path/to/my-packages.conf
-# 或在 plum 目錄下
-bash rime-install ./my-packages.conf
+```toml
+[recipes.writing]
+dependencies = ["luna-pinyin", "stroke"]
 ```
 
-### 使用遠端 `.conf` 檔案
+在這份 `catalog.toml` 所在目錄執行 `rime list :writing`，即可檢視配方集的成員。第三方倉庫缺少配方說明書時，工具會掃描方案、詞典的 YAML 依賴，並用名錄的 `provides`（如 `schema:luna_pinyin`）與本地快取解析。自動化安裝遇到歧義時，依診斷補上明確依賴或修正名錄。`rime catalog add` 可收錄倉庫，`rime catalog sync` 可更新資產索引。[上游 TOML 欄位與校驗規則](https://github.com/lotem/rime-cli/blob/master/docs/formats.md)
 
-```sh
-# 完整 URL
-bash rime-install https://github.com/lotem/rime-forge/raw/master/lotem-packages.conf
+### 本機前端與隔離部署
 
-# 短形式：<user>/<repo>/<filename>-packages.conf
-bash rime-install lotem/rime-forge/lotem-packages.conf
+可在 `config.toml` 選配具名設定，例如用 `rime --profile desktop env` 確認下列設定解析出的路徑。
 
-# 指定分支：<user>/<repo>@<branch>/<filename>-packages.conf
-bash rime-install lotem/rime-forge@master/lotem-packages.conf
+```toml
+[profile.desktop]
+frontend = "auto"
 ```
 
-### `.conf` 檔案格式
+前端可指定 `squirrel`、`weasel`、`ibus-rime`、`fcitx-rime`、`fcitx5-rime` 或 `emacs-rime`。就地模式會把來源與執行期資源安裝到前端用戶目錄，由前端重新部署；倉庫快取仍在工作區。遇到覆寫警告時，比對本地檔案，確認願意捨棄變更後才用 `--force`。
 
-```bash
-#!/bin/bash
+隔離工作區預設依序使用 `pkg/`、`src/`、`stage/`、`target/`。可事先用 `rime download :preset` 填好快取，再用 `rime install --no-download :preset` 安裝。分步驗證可執行 `rime build`、`rime test luna_pinyin` 與 `rime deploy`。路徑以命令列選項優先，其次是環境變數、所選 profile、內建預設。
 
-package_list=(
-  "rime/rime-luna-pinyin"
-  "rimeinn/rime-moran@${branch_moran:-trad}"   # 支援 shell 變數展開
-  "lotem/rime-zhung"
-)
-```
+## 從第一代 plum 遷移
 
-> 如需在其他用戶的環境中共享，可將 `.conf` 檔案放在 GitHub 倉庫中，通過短形式 URL 引用。
-
----
-
-## 環境變數
-
-所有變數均可在命令行前綴傳遞，也可在 `rime-install-config.bat`（Windows）中持久設定。
-
-| 變數 | 說明 | 預設值 |
-|------|------|--------|
-| `rime_dir` | Rime 用戶數據目錄（安裝目標） | 依 `rime_frontend` 自動推斷 |
-| `rime_frontend` | 前端名稱，用於推斷 `rime_dir` | 依操作系統推斷 |
-| `plum_dir` | plum 自身的目錄 | 腳本所在目錄或 `./plum` |
-| `plum_repo` | plum 的 GitHub 倉庫 | `rime/plum` |
-| `no_update` | 設為任意非空值時，跳過已下載包的 git pull | 未設定 |
-
-### 各前端對應的 `rime_dir`
-
-| `rime_frontend` | `rime_dir` |
-|-----------------|-----------|
-| `ibus-rime`（Linux 預設） | `~/.config/ibus/rime` |
-| `fcitx-rime` | `~/.config/fcitx/rime` |
-| `fcitx5-rime` | `~/.local/share/fcitx5/rime` |
-| `squirrel`（macOS 預設） | `~/Library/Rime` |
-| `weasel`（Windows 預設） | `%APPDATA%\Rime` |
-
-```sh
-# 範例：為 fcitx5-rime 安裝
-rime_frontend=fcitx5-rime bash rime-install luna-pinyin
-
-# 或直接指定目錄
-rime_dir="$HOME/.local/share/fcitx5/rime" bash rime-install luna-pinyin
-
-# 不更新已存在的包（適合 CI 或離線場景）
-no_update=1 bash rime-install :preset
-```
-
----
-
-## 互動選擇模式
-
-使用 `--select` 旗標進入互動式選單，逐一勾選要安裝的方案：
-
-```sh
-bash rime-install --select :extra
-bash rime-install --select :all lotem/rime-forge/lotem-packages.conf
-```
-
-在選單中：
-- 輸入編號選取對應方案
-- 輸入方案名稱（如 `cantonese`）直接加入
-- 輸入 `.`、`end`、`ok`、`0` 確認完成
-- 輸入 `reset` 清空已選
-- 輸入 `cancel`/`exit`/`quit` 取消
-
----
-
-## 更新 plum 自身
-
-```sh
-bash rime-install plum
-```
-
-這會在 plum 目錄內執行 `git pull`。
-
----
-
-## Windows 特有功能
-
-### `rime-install.bat` 命令行
-
-```batch
-rime-install :preset combo-pinyin jyutping wubi
-```
-
-### `rime-install-config.bat` 持久設定
-
-在與 `rime-install.bat` 同目錄下建立此檔案，設定持久變數：
-
-```batch
-set plum_dir=%APPDATA%\plum
-set rime_dir=%APPDATA%\Rime
-set use_plum=1
-```
-
-### 離線 ZIP 安裝
-
-將從 GitHub 下載的 ZIP 檔案直接拖放到 `rime-install.bat` 捷徑上，即可離線安裝。已下載的 ZIP 快取存於 `%TEMP%` 目錄（可透過 `download_cache_dir` 變數自訂）。
-
-### 安裝 Git（啓用增量更新）
-
-```batch
-rime-install git
-```
-
-安裝 [Git for Windows](https://gitforwindows.org/) 後，後續安裝改用 git clone/pull 進行增量更新。
-
----
-
-## `recipe.yaml` 格式
-
-若包的根目錄包含 `recipe.yaml`（或 `<name>.recipe.yaml`），plum 會執行其中定義的安裝步驟，而非預設的「複製所有 yaml/txt/gram 檔案」行為。
-
-```yaml
-# encoding: utf-8
----
-recipe:
-  Rx: <recipe-id>           # recipe 識別碼，必須與檔名一致（具名 recipe 才需要）
-  description: >-
-    說明文字
-
-# 從包目錄安裝指定檔案（支援 glob 模式）
-install_files: >-
-  *.schema.yaml
-  *.dict.yaml
-  lua/*.lua
-  opencc/*
-
-# 從外部 URL 下載檔案到包目錄
-download_files:
-  - https://example.com/data.txt
-  - custom_name.txt::https://example.com/remote_name.txt   # 自訂本地名稱
-
-# 向目標目錄中的 yaml 檔案追加 __patch 補丁
-patch_files:
-  default.yaml:
-    schema_list/+:
-      - {schema: my_schema}
-  my_schema.schema.yaml:
-    - other.custom:/patch?
-```
-
-### `install_files` 的預設行為（無 `recipe.yaml` 時）
-
-plum 自動複製以下類型的檔案（排除 `*.custom.yaml`、`*.recipe.yaml`、`recipe.yaml`）：
-
-- `*.yaml`（方案與詞典配置）
-- `*.txt`（詞庫文本）
-- `*.gram`（語言模型）
-- `opencc/*.json`、`opencc/*.ocd`、`opencc/*.txt`（OpenCC 字形轉換資源）
-
-### `patch_files` 的行為
-
-`patch_files` 的每個鍵是目標檔案名（相對於 `rime_dir`），值是要追加的 `__patch` 內容。plum 會在目標檔案末尾的 `__patch:` 節點下插入補丁，並以 `# Rx: <recipe>` 標記包圍，以便重複執行時冪等更新（先移除舊補丁再插入新補丁）。
-
-若值為字串列表，則以 YAML `__include` 方式引用外部節點：
-
-```yaml
-patch_files:
-  my_schema.schema.yaml:
-    - other_config:/patch        # 展開為 __include: other_config:/patch
-    - another.custom:/patch?     # 展開為 __include: another.custom:/patch?
-```
-
----
-
-## 包緩存目錄結構
-
-plum 將克隆的 git 倉庫儲存於 `<plum_dir>/package/<user>/<package_name>/`，例如：
-
-```
-plum/
-└── package/
-    ├── rime/
-    │   ├── luna-pinyin/      # rime/rime-luna-pinyin 的克隆
-    │   └── cantonese/        # rime/rime-cantonese 的克隆
-    └── rimeinn/
-        └── moran/            # rimeinn/rime-moran 的克隆
-```
-
-已存在的包目錄在下次執行時會執行 `git fetch && git merge --ff-only`（設定 `no_update=1` 可跳過）。
-
----
-
-## 系統級安裝（Makefile，Linux 套件打包用）
-
-```sh
-# 安裝預設方案到 output/ 目錄
-make
-
-# 安裝全部方案
-make all
-
-# 安裝並用 rime_deployer 預編譯為二進位
-make preset-bin
-
-# 安裝到系統目錄（預設 /usr/share/rime-data）
-sudo make install
-
-# 指定前綴
-sudo make install PREFIX=/usr/local
-
-# 指定輸出目錄（可直接輸出到 Rime 用戶目錄）
-make OUTPUT=~/.config/ibus/rime
-```
-
----
-
-## 完整使用範例
-
-```sh
-# 一次安裝多個第三方方案，指定前端
-rime_frontend=fcitx5-rime bash rime-install \
-  luna-pinyin \
-  rimeinn/rime-moran@trad \
-  lotem/rime-forge/lotem-packages.conf
-
-# 離線場景：安裝預設方案但不更新已有包
-no_update=1 bash rime-install :preset
-
-# 使用互動選單從擴充列表選取
-bash rime-install --select :extra
-
-# 更新 plum 後再安裝
-bash rime-install plum && bash rime-install :preset
-```
+- 舊入口 `rime-install :preset` 仍可用，包裝腳本只安裝來源。要讓使用中的前端重新部署，改用 `rime install --frontend auto --deploy :preset`。
+- 將 `emoji:customize:schema=luna_pinyin` 改為 `rime install emoji:customize schema=luna_pinyin`。將 `*-packages.conf` 的配方清單改寫成名錄或主配方的 `dependencies`。
+- 將舊式 `recipe.yaml` 的檔案複製規則按用途拆入 TOML 的 `install.source`、`install.assets`，用 `add` 或 `patch` 步驟表達補丁。若仍需使用原有清單或 YAML 配方，可經舊版相容腳本執行。[官方相容入口與回退條件](https://github.com/rime/plum#updating-rime-cli--legacy-plum-v1-compatibility)

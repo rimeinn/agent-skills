@@ -18,7 +18,7 @@ Use this as the first Rime skill. It should answer “where in Rime does this pr
 | Inspect processors, segmentors, translators, filters, tags, or component order | `rime-gears` |
 | Edit `speller/algebra`, `preedit_format`, or `comment_format` | `rime-spelling-algebra` |
 | Write or debug `lua_processor`, `lua_segmentor`, `lua_translator`, or `lua_filter` | `rime-lua` |
-| Install, update, or package schemes with plum | `rime-plum` |
+| Install or deploy schemes with Plum 2 (`rime-cli`), or author TOML recipes and catalogs | `rime-plum` |
 | Configure Windows Weasel UI, app options, fonts, or colors | `rime-weasel` |
 
 For logs, platform paths, common troubleshooting checks, or sync setup, load [operations](references/operations.md).

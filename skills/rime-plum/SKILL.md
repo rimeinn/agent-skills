@@ -1,72 +1,24 @@
 ---
 name: rime-plum
-description: Router and checklist for installing, updating, packaging, or troubleshooting Rime schemas with plum (東風破). Use for rime-install usage, recipe target syntax, preset package groups, packages.conf files, environment variables, frontend data directories, interactive selection, recipe.yaml install/download/patch behavior, package cache layout, Windows bootstrap, and Makefile/system installs. Load references/full-reference.md for syntax tables and examples.
+description: Install, update, deploy, or package Rime input schemes with Plum 2 (東風破²) and rime-cli. Use for recipe.toml authoring, catalogs, frontend deployment, isolated builds, and migrating rime-install commands.
 metadata:
   author: RimeInn
-  version: 0.2.0
+  version: 0.3.0
 ---
 
-# Rime Plum
+# Rime Plum 2
 
-## How To Use This Skill
+Use the `rime` executable from `rime-cli`. Start with `rime env` to see the effective directories and detected frontends. Use `rime list` to find recipes or `rime list -l :octagram` to inspect parameters.
 
-Use this skill when the task is about plum installation, update, packaging, or recipe behavior. Load [full-reference](references/full-reference.md) only for exact recipe syntax, package-list examples, environment variable tables, or `recipe.yaml` details.
+## Choose the destination
 
-| User Need | Focus |
-|-----------|-------|
-| Install a schema package | target syntax and `rime_dir` |
-| Install many packages | `.conf` package list |
-| Package a schema for reuse | `recipe.yaml`, `install_files`, `patch_files` |
-| Windows setup | Weasel bootstrap, Git for Windows, `rime-install.bat` |
-| Offline/CI/system install | `no_update`, ZIP cache, Makefile |
+- **Running desktop frontend.** Use `rime install --frontend auto --deploy :preset`. When several frontends are installed, name the intended one, such as `--frontend fcitx5-rime`. The frontend runs its own redeployer.
+- **Workspace build or CI.** Use a separate workspace and output directory, for example `rime --workspace ./work --target-dir ./out install --deploy :preset`. The CLI assembles sources, builds and tests the result, then deploys to the target.
+- **Preview.** Use `rime install --dry-run :octagram schema=luna_pinyin variant=hant`. Each space-separated assignment belongs to the preceding recipe. Use `--select` for interactive selection.
+- **Update a recipe.** Rerun its install command to refresh the package and reapply its steps. Use `--no-download` to reuse a populated cache. If a destination file conflicts, inspect the existing file before considering `--force`.
 
-If the user wants to edit the schema itself, use `rime-schema`. If the user wants Weasel UI configuration, use `rime-weasel`.
+## Author or migrate a recipe
 
-## First Checks
+Use `rime new` in a schema repository to generate a starter manifest when explicit packaging is needed. A conventional repository can also be installed directly as `owner/repo`. Keep shareable dependencies, file rules, and ordered steps in TOML. Keep frontend preferences and machine paths in the workspace configuration.
 
-Before giving commands, identify:
-
-1. OS and frontend: Weasel, Squirrel, iBus Rime, fcitx, or fcitx5.
-2. Target user data directory (`rime_dir`).
-3. Whether Git and network access are available.
-4. Whether the target is a package, `:preset` group, `.conf` file, or local recipe.
-5. Whether repeated installs should skip updates with `no_update=1`.
-
-## Common Commands
-
-```sh
-# install official preset group
-bash rime-install :preset
-
-# install one package
-bash rime-install luna-pinyin
-
-# install a third-party package
-bash rime-install lotem/rime-zhung
-
-# install with explicit frontend
-rime_frontend=fcitx5-rime bash rime-install luna-pinyin
-
-# skip updating existing package clones
-no_update=1 bash rime-install :preset
-```
-
-## Target Syntax
-
-Recipe target shape:
-
-```text
-<user>/<repo>@<branch>:<recipe>:<key>=<value>,...
-```
-
-Parts may be omitted. Official short names such as `luna-pinyin` expand to `rime/rime-luna-pinyin`.
-
-## Packaging Checklist
-
-For a reusable plum package:
-
-1. Include schema, dictionary, Lua, OpenCC, and other required files.
-2. Use `install_files` when the default copy rules are insufficient.
-3. Use `download_files` only for generated or external data that should be fetched at install time.
-4. Use `patch_files` to add schemas to `default.yaml` or patch installed files idempotently.
-5. Test from a clean `rime_dir`, then redeploy Rime.
+Read the [Plum 2 reference](references/full-reference.md) for CLI installation, recipe identifiers, TOML examples, source versus runtime assets, and legacy wrapper behavior. For changes to the underlying schema, use `rime-schema`. For Windows UI settings, use `rime-weasel`.

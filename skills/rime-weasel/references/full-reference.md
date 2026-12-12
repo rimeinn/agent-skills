@@ -286,15 +286,11 @@ style:
 
 右鍵系統托盤的小狼毫圖示 → **輸入法設定** → **獲取更多方案**，在對話框中輸入 `<用戶名>/<倉庫名>`。
 
-限制：只下載倉庫根目錄的 yaml 文件，**不會自動複製 Lua 腳本等其他文件**，需手動複製到用戶目錄。
+若使用只下載倉庫根目錄 YAML 的舊版下載器，含 Lua 或 OpenCC 資源的方案可改用下列配方管理器安裝。
 
-### 方法二：plum（完整工具）
+### 方法二：東風破² 配方管理器
 
-1. 安裝 [Git for Windows](https://git-scm.com/)，確認 `git.exe` 已加入 PATH
-2. 在方案對話框輸入 `git`，確認安裝成功
-3. 輸入 `plum`，自動克隆 plum 到用戶目錄
-
-plum 安裝後成為預設方案下載器，支援 recipe 語法（如 `rime-cantonese:schema`），並能完整複製所有相關文件。
+在 PowerShell 安裝 Plum 2 後，執行 `rime install --frontend weasel --deploy :preset`，將預設配方集裝入小狼毫用戶目錄並呼叫小狼毫重新部署。安裝命令、配方選擇與更新方式見 `rime-plum` skill。
 
 ---
 

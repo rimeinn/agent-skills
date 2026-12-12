@@ -20,7 +20,7 @@ Use this skill only for the Windows Weasel frontend. Load [full-reference](refer
 | Configure fonts | `font_face`, label/comment fonts |
 | Configure themes | `preset_color_schemes`, `color_format` |
 | Override appearance for one schema | schema-level `style` patch |
-| Install schemes on Windows | Weasel scheme installer or plum |
+| Install schemes on Windows | Weasel scheme installer or `rime-plum` for Plum 2 recipes |
 
 If the task is engine behavior, schema logic, dictionaries, or Lua code, route to the corresponding Rime skill instead.
 

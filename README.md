@@ -18,7 +18,7 @@ scripts/validate_skills.rb
 
 ### rime-workflow
 
-Rime 配置任務的入口 skill：判斷問題屬於 schema、engine、Lua、plum、Weasel、部署或日誌哪一層。
+Rime 配置任務的入口 skill：判斷問題屬於 schema、engine、Lua、Plum 2、Weasel、部署或日誌哪一層。
 
 ### rime-gears
 
@@ -38,7 +38,7 @@ Rime 拼寫運算：`xlit`、`xform`、`erase`、`derive`、`fuzz`、`abbrev`、
 
 ### rime-plum
 
-使用 plum（東風破）安裝、更新、批次部署或打包 Rime 方案。
+使用 Plum 2（東風破²）的 `rime` 命令安裝、更新與部署方案，並以 TOML 編寫配方及名錄。
 
 ### rime-weasel
 
